@@ -1,53 +1,83 @@
-# NirmanPro2
+# NirmanPro 🏗️
 
-A React-based project for modern web development.
+**NirmanPro** is a comprehensive, state-of-the-art Integrated Building Planning, Quantity Estimation & Cost Estimation System specifically designed for the Indian construction landscape. Built with React, it leverages Indian Standards (IS Codes) and CPWD specifications to provide accurate and rapid structural estimations.
 
-## Project Structure
+---
 
+## 🌟 Key Features
+
+- **Automated Quantity Takeoff**: Precision calculations for earthwork, RCC, masonry, and finishes based on standard construction practices.
+- **Smart Estimation Reports**: Generates detailed breakdowns including total project cost, material vs. labour costs, and GST/contingency analysis.
+- **Pre-configured Planning Templates**:
+  - 🏠 **2BHK Residential Apartment**: Standard urban housing model.
+  - 🏡 **G+2 Independent House**: Premium bungalow configurations.
+  - 🏢 **Commercial Office Space**: Multi-floor commercial specifications.
+  - 🏭 **Warehouse / Industrial**: Load-bearing industrial structures.
+  - 🌾 **Rural Housing**: Affordable Gram Panchayat scheme standards.
+  - 🏰 **Luxury Villa**: High-end finishes and premium structural specs.
+- **Comprehensive Site Analysis**: Input parameters for soil type, SBC, groundwater levels, and site slope.
+- **Material & Service Optimization**: Detailed scheduling for cement, sand, aggregate, steel, electrical load, and plumbing requirements.
+
+---
+
+## 🛠️ Project Structure
+
+```text
+├── src/
+│   ├── index.jsx          # Application entry point
+│   ├── nirmanpro2.jsx     # Main Core Engine and UI Components
+│   └── index.css          # Modern Styling and Animations
+├── public/                # Static assets and icons
+├── index.html             # Main HTML template
+├── package.json           # Logic and dependencies
+└── README.md              # Project documentation
 ```
-├── public/            # Static public assets
-├── src/               # Source code
-│   ├── index.jsx      # React entry point
-│   ├── nirmanpro2.jsx # Main component
-│   └── index.css      # Styles
-├── index.html         # HTML template
-├── index.jsx          # Root component
-├── nirmanpro2.jsx     # Main app component
-└── package.json       # Project dependencies
-```
 
-## Getting Started
+---
+
+## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js (v14 or higher)
-- npm or yarn
+- **Node.js** (v16 or higher recommended)
+- **npm** or **yarn**
 
 ### Installation
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/saikaushikpotharlanka-ux/nirmanpro3.git
+   ```
+2. Navigate to the project directory:
+   ```bash
+   cd nirmanpro3
+   ```
+3. Install dependencies:
+   ```bash
+   npm install
+   ```
 
-1. Clone the repository
-```bash
-git clone https://github.com/saikaushikpotharlanka-ux/nirmanpro2.git
-cd nirmanpro2
-```
-
-2. Install dependencies
-```bash
-npm install
-```
-
-3. Start the development server
+### Development
+Run the app in development mode:
 ```bash
 npm start
 ```
+The application will be available at `http://localhost:3000`.
 
-## Available Scripts
+---
 
-In the project directory, you can run:
+## 🏗️ Technical Specs (Estimation Logic)
 
-- `npm start` - Runs the app in development mode
-- `npm build` - Builds the app for production
-- `npm test` - Runs the test suite
+The estimation engine uses the following base parameters (configurable):
+- **Location Factors**: Metro (1.3x), Tier-1 (1.15x), Tier-2 (1.0x), Rural (0.85x).
+- **Quality Levels**: Economy, Standard, Premium, Luxury.
+- **Base Rate**: ₹18,000 per sq.m (Adjustable based on SOR).
+- **Cost Split**: Materials (~69%), Labour (~24%), GST & Contingencies (~7%).
 
-## License
+---
 
-This project is open source and available under the MIT License.
+## 📜 License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+---
+
+*Developed for modern civil engineering and architectural workflows.*
