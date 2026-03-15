@@ -139,19 +139,30 @@ const LOCATION_FACTORS = { metro: 1.3, tier1: 1.15, tier2: 1.0, rural: 0.85 };
 const QUALITY_FACTORS = { economy: 0.8, standard: 1.0, premium: 1.25, luxury: 1.6 };
 const BASE_RATE_PER_SQM = 18000;
 
+const inputClass = "w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all";
+const labelClass = "block text-sm font-semibold text-gray-700 mb-1.5";
+
 function calculateEstimation(data) {
-  const area = parseFloat(data.builtUpArea) || 50;
-  const floors = parseInt(data.floors) || 1;
+  const area = parseFloat(data.builtUpArea) || 0;
+  const floors = parseInt(data.floors) || 0;
+  if (area === 0 || floors === 0) return null;
+
   const locFactor = LOCATION_FACTORS[data.location] || 1.0;
   const qualFactor = QUALITY_FACTORS[data.qualityLevel] || 1.0;
   const totalArea = area * floors;
+  
+  // Base cost calculation
   const baseRate = BASE_RATE_PER_SQM * locFactor * qualFactor;
-  const subtotal = totalArea * baseRate;
-  const materialCost = subtotal * 0.69;
-  const labourCost = subtotal * 0.24;
-  const contingency = subtotal * 0.07;
-  const gst = subtotal * 0.09;
-  const total = subtotal + contingency + gst;
+  const constructionCost = totalArea * baseRate; // Material + Labour
+  
+  const materialCost = constructionCost * 0.69;
+  const labourCost = constructionCost * 0.24;
+  const contingency = constructionCost * 0.07;
+  
+  const subtotal = constructionCost + contingency;
+  const gst = subtotal * 0.09; // 9% GST standard for certain works or composite
+  const total = subtotal + gst;
+
   return {
     total: (total / 100000).toFixed(2),
     material: (materialCost / 100000).toFixed(2),
@@ -159,10 +170,30 @@ function calculateEstimation(data) {
     gstContingency: ((contingency + gst) / 100000).toFixed(2),
     gst: (gst / 100000).toFixed(2),
     ratePerSqft: Math.round(total / (totalArea * 10.764)),
-    earthwork: { excavation: (totalArea * 0.12).toFixed(2), filling: (totalArea * 0.048).toFixed(2), pcc: (totalArea * 0.0075).toFixed(2), rccFoundation: (totalArea * 0.03).toFixed(2) },
-    rcc: { slab: (totalArea * 0.1).toFixed(2), beam: (totalArea * 0.064).toFixed(2), column: (totalArea * 0.0065).toFixed(2), steel: Math.round(totalArea * 20.05) },
-    masonry: { brickwork: (totalArea * 1.649).toFixed(2), plastering: (totalArea * 22.08).toFixed(2), flooring: (totalArea * 0.8).toFixed(2), painting: (totalArea * 22.08).toFixed(2) },
-    materials: { cement: Math.round(totalArea * 1.35), sand: (totalArea * 0.0935).toFixed(2), aggregate: (totalArea * 0.187).toFixed(2), doorsWindows: `${Math.max(1, Math.floor(area / 15))} + ${Math.max(1, Math.floor(area / 10))}` }
+    earthwork: { 
+      excavation: (totalArea * 0.12).toFixed(2), 
+      filling: (totalArea * 0.048).toFixed(2), 
+      pcc: (totalArea * 0.0075).toFixed(2), 
+      rccFoundation: (totalArea * 0.03).toFixed(2) 
+    },
+    rcc: { 
+      slab: (totalArea * 0.1).toFixed(2), 
+      beam: (totalArea * 0.064).toFixed(2), 
+      column: (totalArea * 0.0065).toFixed(2), 
+      steel: Math.round(totalArea * 20.05) 
+    },
+    masonry: { 
+      brickwork: (totalArea * 1.649).toFixed(2), 
+      plastering: (totalArea * 22.08).toFixed(2), 
+      flooring: (totalArea * 0.8).toFixed(2), 
+      painting: (totalArea * 22.08).toFixed(2) 
+    },
+    materials: { 
+      cement: Math.round(totalArea * 1.35), 
+      sand: (totalArea * 0.0935).toFixed(2), 
+      aggregate: (totalArea * 0.187).toFixed(2), 
+      doorsWindows: `${Math.max(1, Math.floor(area / 15))} Units + ${Math.max(1, Math.floor(area / 10))} Slots` 
+    }
   };
 }
 
@@ -171,8 +202,8 @@ const steps = ["Site Parameters", "Structural Specs", "Materials", "Services", "
 function SelectField({ label, options, value, onChange }) {
   return (
     <div>
-      <label style={{display:"block",fontSize:"0.85rem",fontWeight:600,color:"#374151",marginBottom:6}}>{label}</label>
-      <select style={{width:"100%",padding:"10px 14px",borderRadius:10,border:"1px solid #e5e7eb",background:"#f9fafb",fontSize:"0.875rem",outline:"none"}} value={value} onChange={e => onChange(e.target.value)}>
+      <label className={labelClass}>{label}</label>
+      <select className={inputClass} value={value} onChange={e => onChange(e.target.value)}>
         <option value="">Select {label.toLowerCase()}</option>
         {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
@@ -180,11 +211,17 @@ function SelectField({ label, options, value, onChange }) {
   );
 }
 
-function InputField({ label, placeholder, value, onChange }) {
+function InputField({ label, placeholder, value, onChange, type = "text" }) {
   return (
     <div>
-      <label style={{display:"block",fontSize:"0.85rem",fontWeight:600,color:"#374151",marginBottom:6}}>{label}</label>
-      <input style={{width:"100%",padding:"10px 14px",borderRadius:10,border:"1px solid #e5e7eb",background:"#f9fafb",fontSize:"0.875rem",outline:"none",boxSizing:"border-box"}} placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} />
+      <label className={labelClass}>{label}</label>
+      <input 
+        type={type}
+        className={inputClass}
+        placeholder={placeholder} 
+        value={value} 
+        onChange={e => onChange(e.target.value)} 
+      />
     </div>
   );
 }
@@ -194,47 +231,73 @@ export default function NirmanPro() {
   const [step, setStep] = useState(0);
   const [formData, setFormData] = useState({
     plotArea:"",builtUpArea:"",soilType:"",sbc:"",groundwater:"",siteSlope:"",floors:"",floorHeight:"",
-    structuralSystem:"",concreteGrade:"",steelGrade:"",slabType:"",foundationType:"",wallThickness:"",
+    structuralSystem:"rcc",concreteGrade:"",steelGrade:"",slabType:"",foundationType:"",wallThickness:"",
     brickType:"",cementType:"",sandType:"",aggregate:"",flooring:"",paint:"",doorMaterial:"",windowMaterial:"",
     electricalLoad:"",lightPoints:"",powerPoints:"",waterSource:"",bathrooms:"",kitchens:"",
     tankCapacity:"",drainageSystem:"",budgetMin:"",budgetMax:"",qualityLevel:"",contractType:"",timeline:"",location:""
   });
   const [results, setResults] = useState(null);
-  const set = (key) => (val) => setFormData(f => ({ ...f, [key]: val }));
-  const applyTemplate = (tpl) => { setFormData(tpl.data); setScreen("form"); setStep(0); };
-  const calculate = () => { setResults(calculateEstimation(formData)); setScreen("results"); };
+  const [error, setError] = useState("");
 
-  const btnPrimary = {background:"linear-gradient(135deg,#3b82f6,#2563eb)",color:"#fff",border:"none",padding:"12px 28px",borderRadius:10,fontWeight:700,cursor:"pointer",fontSize:"0.9rem"};
-  const btnSecondary = {background:"linear-gradient(135deg,#7c3aed,#6d28d9)",color:"#fff",border:"none",padding:"12px 28px",borderRadius:10,fontWeight:700,cursor:"pointer",fontSize:"0.9rem"};
-  const btnBack = {background:"#f1f5f9",color:"#64748b",border:"none",padding:"12px 24px",borderRadius:10,fontWeight:600,cursor:"pointer"};
-  const card = {background:"#fff",borderRadius:16,padding:"24px",boxShadow:"0 2px 16px rgba(0,0,0,0.06)"};
+  const set = (key) => (val) => {
+    setError("");
+    setFormData(f => ({ ...f, [key]: val }));
+  };
+
+  const applyTemplate = (tpl) => { 
+    setFormData(tpl.data); 
+    setScreen("form"); 
+    setStep(0); 
+    setError("");
+  };
+
+  const calculate = () => { 
+    if (!formData.builtUpArea || !formData.floors) {
+      setError("Please enter Built-up Area and Number of Floors.");
+      setStep(0);
+      return;
+    }
+    const res = calculateEstimation(formData);
+    if (!res) {
+      setError("Invalid input values. Please check area and floors.");
+      return;
+    }
+    setResults(res); 
+    setScreen("results"); 
+  };
+
+  const btnPrimary = {background:"linear-gradient(135deg,var(--primary),var(--primary-dark))",color:"#fff",border:"none",padding:"12px 28px",borderRadius:12,fontWeight:700,cursor:"pointer",fontSize:"0.9rem",transition:"all 0.2s"};
+  const btnSecondary = {background:"linear-gradient(135deg,var(--secondary),var(--secondary-dark))",color:"#fff",border:"none",padding:"12px 28px",borderRadius:12,fontWeight:700,cursor:"pointer",fontSize:"0.9rem",transition:"all 0.2s"};
+  const btnBack = {background:"#f1f5f9",color:"#64748b",border:"none",padding:"12px 24px",borderRadius:12,fontWeight:600,cursor:"pointer",transition:"all 0.2s"};
+  const card = {background:"#fff",borderRadius:20,padding:"24px",boxShadow:"0 10px 25px -5px rgba(0,0,0,0.05), 0 8px 10px -6px rgba(0,0,0,0.05)"};
 
   // HOME
   if (screen === "home") return (
-    <div style={{fontFamily:"'Segoe UI',sans-serif",minHeight:"100vh",background:"linear-gradient(135deg,#0f172a 0%,#1e293b 60%,#0f172a 100%)"}}>
-      <style>{`@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}.fu{animation:fadeUp .55s ease forwards}.card-h{transition:transform .2s,box-shadow .2s}.card-h:hover{transform:translateY(-4px);box-shadow:0 12px 36px rgba(59,130,246,0.25)!important}`}</style>
-      <div style={{textAlign:"center",padding:"64px 24px 40px"}} className="fu">
+    <div style={{fontFamily:"'Inter',sans-serif",minHeight:"100vh",background:"linear-gradient(135deg,#0f172a 0%,#1e293b 60%,#0f172a 100%)"}}>
+      <div style={{textAlign:"center",padding:"64px 24px 40px"}} className="fade-up">
         <div style={{display:"inline-flex",alignItems:"center",gap:14,marginBottom:18}}>
-          <div style={{width:58,height:58,background:"linear-gradient(135deg,#3b82f6,#1d4ed8)",borderRadius:16,display:"flex",alignItems:"center",justifyContent:"center",fontSize:28}}>🏗️</div>
-          <span style={{fontSize:"2.6rem",fontWeight:800,color:"#fff",letterSpacing:"-1px"}}>NirmanPro</span>
+          <div style={{width:80,height:80,background:"#fff",borderRadius:24,display:"flex",alignItems:"center",justifyContent:"center",padding:8,boxShadow:"0 15px 35px -5px rgba(0,0,0,0.3)"}}>
+             <img src="/nirmanpro_logo.png" alt="Logo" style={{maxWidth:"100%",maxHeight:"100%",objectFit:"contain"}} />
+          </div>
+          <span style={{fontSize:"3rem",fontWeight:800,color:"#fff",letterSpacing:"-2px"}}>NirmanPro</span>
         </div>
-        <p style={{color:"#94a3b8",fontSize:"1.05rem",maxWidth:580,margin:"0 auto 36px",lineHeight:1.7}}>Integrated Building Planning, Quantity Estimation & Cost Estimation System Based on Indian Standards</p>
-        <div style={{display:"flex",gap:14,justifyContent:"center",flexWrap:"wrap"}}>
-          <button style={{...btnPrimary,padding:"14px 36px",borderRadius:50,fontSize:"1rem",boxShadow:"0 4px 20px rgba(59,130,246,0.4)"}} onClick={()=>{setStep(0);setScreen("form");}}>Start New Estimation →</button>
-          <button style={{...btnSecondary,padding:"14px 36px",borderRadius:50,fontSize:"1rem",boxShadow:"0 4px 20px rgba(124,58,237,0.4)"}} onClick={()=>setScreen("templates")}>📋 Planning Templates</button>
+        <p style={{color:"#94a3b8",fontSize:"1.1rem",maxWidth:600,margin:"0 auto 40px",lineHeight:1.7}}>Integrated Building Planning, Quantity Estimation & Cost Estimation System Based on Indian Standards (CPWD/IS Codes)</p>
+        <div style={{display:"flex",gap:16,justifyContent:"center",flexWrap:"wrap"}}>
+          <button style={{...btnPrimary,padding:"16px 40px",borderRadius:50,fontSize:"1rem",boxShadow:"0 10px 25px -5px rgba(59,130,246,0.4)"}} onClick={()=>{setStep(0);setScreen("form");}}>Start New Estimation →</button>
+          <button style={{...btnSecondary,padding:"16px 40px",borderRadius:50,fontSize:"1rem",boxShadow:"0 10px 25px -5px rgba(124,58,237,0.4)"}} onClick={()=>setScreen("templates")}>📋 Browse Templates</button>
         </div>
       </div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:18,maxWidth:1060,margin:"0 auto",padding:"0 24px 40px"}}>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(240px,1fr))",gap:20,maxWidth:1120,margin:"0 auto",padding:"0 24px 48px"}}>
         {[
-          {icon:"🧮",bg:"#1e3a5f",title:"Automated Calculations",desc:"Precise quantity takeoff based on CPWD specifications and Indian standards"},
-          {icon:"📄",bg:"#1a3a2e",title:"Smart Reports",desc:"BOQ, Cost Abstract, material schedules and procurement checklists"},
-          {icon:"📈",bg:"#1e2a1e",title:"Cost Analysis",desc:"Detailed breakdowns with GST, contingencies and cash flow forecasts"},
-          {icon:"🇮🇳",bg:"#2d1e3e",title:"Indian Standards",desc:"Compliant with IS codes, CPWD rates and Schedule of Rates (SOR)"}
+          {icon:"🧮",bg:"#1e293b",title:"Automated Quantity Takeoff",desc:"Precise quantity calculations for earthwork, RCC, masonry, and finishes based on IS code standards."},
+          {icon:"📊",bg:"#1e293b",title:"BOQ & Cost Analysis",desc:"Detailed Bill of Quantities with GST, contingencies, and material vs labour cost breakdowns."},
+          {icon:"📋",bg:"#1e293b",title:"Smart Procurement",desc:"Automatic material schedule generation for cement, sand, aggregate, and reinforcement steel."},
+          {icon:"🇮🇳",bg:"#1e293b",title:"Indian Construction Standards",desc:"Configured with CPWD Schedule of Rates (SOR) and regional location factors for accurate results."}
         ].map((c,i)=>(
-          <div key={i} className="card-h fu" style={{animationDelay:`${i*0.1}s`,background:c.bg,border:"1px solid rgba(255,255,255,0.07)",borderRadius:16,padding:"26px 22px"}}>
-            <div style={{fontSize:30,marginBottom:12}}>{c.icon}</div>
-            <div style={{fontWeight:700,color:"#f1f5f9",fontSize:"0.95rem",marginBottom:8}}>{c.title}</div>
-            <p style={{color:"#94a3b8",fontSize:"0.82rem",lineHeight:1.65,margin:0}}>{c.desc}</p>
+          <div key={i} className="card-h fade-up" style={{animationDelay:`${i*0.1}s`,background:c.bg,border:"1px solid rgba(255,255,255,0.08)",borderRadius:20,padding:"32px 28px"}}>
+            <div style={{fontSize:32,marginBottom:16}}>{c.icon}</div>
+            <div style={{fontWeight:700,color:"#f1f5f9",fontSize:"1.05rem",marginBottom:10}}>{c.title}</div>
+            <p style={{color:"#94a3b8",fontSize:"0.875rem",lineHeight:1.65,margin:0}}>{c.desc}</p>
           </div>
         ))}
       </div>
@@ -254,7 +317,7 @@ export default function NirmanPro() {
 
   // TEMPLATES
   if (screen === "templates") return (
-    <div style={{fontFamily:"'Segoe UI',sans-serif",minHeight:"100vh",background:"#f0f4f8"}}>
+    <div style={{fontFamily:"'Inter',sans-serif",minHeight:"100vh",background:"#f0f4f8"}}>
       <div style={{background:"linear-gradient(135deg,#0f172a,#1e293b)",padding:"24px 40px",display:"flex",alignItems:"center",gap:16}}>
         <button onClick={()=>setScreen("home")} style={{background:"none",border:"1px solid rgba(255,255,255,0.2)",color:"#fff",padding:"8px 16px",borderRadius:8,cursor:"pointer",fontSize:"0.82rem"}}>← Back</button>
         <div>
@@ -296,10 +359,12 @@ export default function NirmanPro() {
 
   // FORM
   if (screen === "form") return (
-    <div style={{fontFamily:"'Segoe UI',sans-serif",minHeight:"100vh",background:"#f0f4f8"}}>
+    <div style={{fontFamily:"'Inter',sans-serif",minHeight:"100vh",background:"#f0f4f8"}}>
       <div style={{background:"#fff",borderBottom:"1px solid #e2e8f0",padding:"18px 32px",display:"flex",alignItems:"center",gap:14}}>
         <button onClick={()=>setScreen("home")} style={{background:"none",border:"1px solid #e2e8f0",color:"#64748b",padding:"7px 14px",borderRadius:7,cursor:"pointer",fontSize:"0.8rem"}}>← Home</button>
-        <div style={{width:34,height:34,background:"linear-gradient(135deg,#3b82f6,#1d4ed8)",borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16}}>🏗️</div>
+        <div style={{width:38,height:38,background:"#fff",borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center",padding:4,boxShadow:"0 2px 8px rgba(0,0,0,0.1)"}}>
+          <img src="/nirmanpro_logo.png" alt="Icon" style={{maxWidth:"100%",maxHeight:"100%"}} />
+        </div>
         <div>
           <h1 style={{margin:0,fontWeight:800,fontSize:"1.1rem",color:"#1e293b"}}>New Project Estimation</h1>
           <p style={{margin:0,color:"#64748b",fontSize:"0.75rem"}}>Comprehensive building planning and cost estimation based on Indian standards</p>
@@ -314,18 +379,23 @@ export default function NirmanPro() {
             ))}
           </div>
           <div style={{padding:"32px"}}>
+            {error && (
+              <div style={{background:"#fef2f2",border:"1px solid #fee2e2",color:"#ef4444",padding:"12px 16px",borderRadius:12,marginBottom:24,fontSize:"0.875rem",display:"flex",alignItems:"center",gap:8}}>
+                <span>⚠️</span> {error}
+              </div>
+            )}
             {step===0&&(
               <div>
                 <h2 style={{color:"#2563eb",fontWeight:700,marginTop:0,fontSize:"1.1rem"}}>📍 Plot and Site Parameters</h2>
                 <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:18}}>
-                  <InputField label="Plot Area (sq.m)" placeholder="Enter plot area" value={formData.plotArea} onChange={set("plotArea")}/>
-                  <InputField label="Built-up Area (sq.m)" placeholder="Enter built-up area" value={formData.builtUpArea} onChange={set("builtUpArea")}/>
+                  <InputField type="number" label="Plot Area (sq.m)" placeholder="Enter plot area" value={formData.plotArea} onChange={set("plotArea")}/>
+                  <InputField type="number" label="Built-up Area (sq.m)" placeholder="Enter built-up area" value={formData.builtUpArea} onChange={set("builtUpArea")}/>
                   <SelectField label="Soil Type" value={formData.soilType} onChange={set("soilType")} options={[{value:"soft",label:"Soft Soil"},{value:"medium",label:"Medium Soil"},{value:"hard",label:"Hard Rock/Murrum"}]}/>
-                  <InputField label="Safe Bearing Capacity (kN/m²)" placeholder="Enter SBC" value={formData.sbc} onChange={set("sbc")}/>
-                  <InputField label="Groundwater Level (m)" placeholder="Depth below GL" value={formData.groundwater} onChange={set("groundwater")}/>
-                  <InputField label="Site Slope (%)" placeholder="Slope percentage" value={formData.siteSlope} onChange={set("siteSlope")}/>
-                  <InputField label="Number of Floors" placeholder="No. of floors" value={formData.floors} onChange={set("floors")}/>
-                  <InputField label="Floor Height (m)" placeholder="Height per floor" value={formData.floorHeight} onChange={set("floorHeight")}/>
+                  <InputField type="number" label="Safe Bearing Capacity (kN/m²)" placeholder="Enter SBC" value={formData.sbc} onChange={set("sbc")}/>
+                  <InputField type="number" label="Groundwater Level (m)" placeholder="Depth below GL" value={formData.groundwater} onChange={set("groundwater")}/>
+                  <InputField type="number" label="Site Slope (%)" placeholder="Slope percentage" value={formData.siteSlope} onChange={set("siteSlope")}/>
+                  <InputField type="number" label="Number of Floors" placeholder="No. of floors" value={formData.floors} onChange={set("floors")}/>
+                  <InputField type="number" label="Floor Height (m)" placeholder="Height per floor" value={formData.floorHeight} onChange={set("floorHeight")}/>
                 </div>
                 <div style={{textAlign:"right",marginTop:24}}><button style={btnPrimary} onClick={()=>setStep(1)}>Next: Structural Specs →</button></div>
               </div>
@@ -380,13 +450,13 @@ export default function NirmanPro() {
               <div>
                 <h2 style={{color:"#2563eb",fontWeight:700,marginTop:0,fontSize:"1.1rem"}}>⚡ Service Details</h2>
                 <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:18}}>
-                  <InputField label="Electrical Load (kW)" placeholder="Enter load" value={formData.electricalLoad} onChange={set("electricalLoad")}/>
-                  <InputField label="Light Points" placeholder="No. of light points" value={formData.lightPoints} onChange={set("lightPoints")}/>
-                  <InputField label="Power Points" placeholder="No. of power points" value={formData.powerPoints} onChange={set("powerPoints")}/>
+                  <InputField type="number" label="Electrical Load (kW)" placeholder="Enter load" value={formData.electricalLoad} onChange={set("electricalLoad")}/>
+                  <InputField type="number" label="Light Points" placeholder="No. of light points" value={formData.lightPoints} onChange={set("lightPoints")}/>
+                  <InputField type="number" label="Power Points" placeholder="No. of power points" value={formData.powerPoints} onChange={set("powerPoints")}/>
                   <SelectField label="Water Source" value={formData.waterSource} onChange={set("waterSource")} options={[{value:"municipal",label:"Municipal Supply"},{value:"borewell",label:"Borewell"},{value:"tanker",label:"Tanker"}]}/>
-                  <InputField label="Number of Bathrooms" placeholder="Enter number" value={formData.bathrooms} onChange={set("bathrooms")}/>
-                  <InputField label="Number of Kitchens" placeholder="Enter number" value={formData.kitchens} onChange={set("kitchens")}/>
-                  <InputField label="Tank Capacity (Litres)" placeholder="Overhead tank size" value={formData.tankCapacity} onChange={set("tankCapacity")}/>
+                  <InputField type="number" label="Number of Bathrooms" placeholder="Enter number" value={formData.bathrooms} onChange={set("bathrooms")}/>
+                  <InputField type="number" label="Number of Kitchens" placeholder="Enter number" value={formData.kitchens} onChange={set("kitchens")}/>
+                  <InputField type="number" label="Tank Capacity (Litres)" placeholder="Overhead tank size" value={formData.tankCapacity} onChange={set("tankCapacity")}/>
                   <SelectField label="Drainage System" value={formData.drainageSystem} onChange={set("drainageSystem")} options={[{value:"underground",label:"Underground Drainage"},{value:"septic",label:"Septic Tank"},{value:"open",label:"Open Drain"}]}/>
                 </div>
                 <div style={{display:"flex",justifyContent:"space-between",marginTop:24}}>
@@ -399,11 +469,11 @@ export default function NirmanPro() {
               <div>
                 <h2 style={{color:"#16a34a",fontWeight:700,marginTop:0,fontSize:"1.1rem"}}>💰 Cost Control Factors</h2>
                 <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:18}}>
-                  <InputField label="Budget Min (₹ Lakhs)" placeholder="Minimum budget" value={formData.budgetMin} onChange={set("budgetMin")}/>
-                  <InputField label="Budget Max (₹ Lakhs)" placeholder="Maximum budget" value={formData.budgetMax} onChange={set("budgetMax")}/>
+                  <InputField type="number" label="Budget Min (₹ Lakhs)" placeholder="Minimum budget" value={formData.budgetMin} onChange={set("budgetMin")}/>
+                  <InputField type="number" label="Budget Max (₹ Lakhs)" placeholder="Maximum budget" value={formData.budgetMax} onChange={set("budgetMax")}/>
                   <SelectField label="Quality Level" value={formData.qualityLevel} onChange={set("qualityLevel")} options={[{value:"economy",label:"Economy"},{value:"standard",label:"Standard"},{value:"premium",label:"Premium"},{value:"luxury",label:"Luxury"}]}/>
                   <SelectField label="Contract Type" value={formData.contractType} onChange={set("contractType")} options={[{value:"item-rate",label:"Item Rate Contract"},{value:"lumpsum",label:"Lump Sum Contract"},{value:"labour",label:"Labour Only"}]}/>
-                  <InputField label="Project Timeline (Months)" placeholder="Duration in months" value={formData.timeline} onChange={set("timeline")}/>
+                  <InputField type="number" label="Project Timeline (Months)" placeholder="Duration in months" value={formData.timeline} onChange={set("timeline")}/>
                   <SelectField label="Project Location" value={formData.location} onChange={set("location")} options={[{value:"metro",label:"Metro City"},{value:"tier1",label:"Tier-1 City"},{value:"tier2",label:"Tier-2 City"},{value:"rural",label:"Rural Area"}]}/>
                 </div>
                 <div style={{display:"flex",justifyContent:"space-between",marginTop:24}}>
@@ -422,13 +492,19 @@ export default function NirmanPro() {
   if (screen==="results"&&results) {
     const r=results;
     return (
-      <div style={{fontFamily:"'Segoe UI',sans-serif",minHeight:"100vh",background:"#f0f4f8"}}>
+      <div style={{fontFamily:"'Inter',sans-serif",minHeight:"100vh",background:"#f0f4f8"}}>
         <div style={{background:"#fff",borderBottom:"1px solid #e2e8f0",padding:"18px 32px",display:"flex",alignItems:"center",gap:14}}>
           <button onClick={()=>setScreen("form")} style={{background:"none",border:"1px solid #e2e8f0",color:"#64748b",padding:"7px 14px",borderRadius:7,cursor:"pointer",fontSize:"0.8rem"}}>← Edit</button>
-          <div style={{width:34,height:34,background:"linear-gradient(135deg,#16a34a,#15803d)",borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16}}>📊</div>
+          <div style={{width:38,height:38,background:"#fff",borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center",padding:4,boxShadow:"0 2px 8px rgba(0,0,0,0.1)"}}>
+            <img src="/nirmanpro_logo.png" alt="Icon" style={{maxWidth:"100%",maxHeight:"100%"}} />
+          </div>
           <div>
             <h1 style={{margin:0,fontWeight:800,fontSize:"1.1rem",color:"#1e293b"}}>Estimation Results</h1>
-            <p style={{margin:0,color:"#64748b",fontSize:"0.75rem"}}>Built-up: {formData.builtUpArea||"–"} sq.m × {formData.floors||"–"} floors | {formData.location||"–"} | {formData.qualityLevel||"–"} quality</p>
+            <p style={{margin:0,color:"#64748b",fontSize:"0.75rem"}}>
+              Built-up: {formData.builtUpArea||"–"} sq.m × {formData.floors||"–"} floors | 
+              {(formData.location ? formData.location.charAt(0).toUpperCase() + formData.location.slice(1) : "–")} | 
+              {(formData.qualityLevel ? formData.qualityLevel.charAt(0).toUpperCase() + formData.qualityLevel.slice(1) : "–")} Quality
+            </p>
           </div>
           <button onClick={()=>setScreen("home")} style={{marginLeft:"auto",background:"none",border:"none",color:"#94a3b8",cursor:"pointer",fontSize:"1.1rem"}}>✕</button>
         </div>
@@ -468,7 +544,7 @@ export default function NirmanPro() {
             ))}
           </div>
           <div style={{display:"flex",gap:12,marginTop:22,flexWrap:"wrap"}}>
-            <button style={btnPrimary} onClick={()=>{setStep(0);setFormData({plotArea:"",builtUpArea:"",soilType:"",sbc:"",groundwater:"",siteSlope:"",floors:"",floorHeight:"",structuralSystem:"",concreteGrade:"",steelGrade:"",slabType:"",foundationType:"",wallThickness:"",brickType:"",cementType:"",sandType:"",aggregate:"",flooring:"",paint:"",doorMaterial:"",windowMaterial:"",electricalLoad:"",lightPoints:"",powerPoints:"",waterSource:"",bathrooms:"",kitchens:"",tankCapacity:"",drainageSystem:"",budgetMin:"",budgetMax:"",qualityLevel:"",contractType:"",timeline:"",location:""});setScreen("form");}}>🔁 New Estimation</button>
+            <button style={btnPrimary} onClick={()=>{setStep(0);setFormData({plotArea:"",builtUpArea:"",soilType:"",sbc:"",groundwater:"",siteSlope:"",floors:"",floorHeight:"",structuralSystem:"rcc",concreteGrade:"",steelGrade:"",slabType:"",foundationType:"",wallThickness:"",brickType:"",cementType:"",sandType:"",aggregate:"",flooring:"",paint:"",doorMaterial:"",windowMaterial:"",electricalLoad:"",lightPoints:"",powerPoints:"",waterSource:"",bathrooms:"",kitchens:"",tankCapacity:"",drainageSystem:"",budgetMin:"",budgetMax:"",qualityLevel:"",contractType:"",timeline:"",location:""});setError("");setScreen("form");}}>🔁 New Estimation</button>
             <button style={btnSecondary} onClick={()=>setScreen("templates")}>📋 Planning Templates</button>
           </div>
         </div>

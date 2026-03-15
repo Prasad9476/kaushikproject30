@@ -1,4 +1,6 @@
 node_modules/
+build/
+.gemini/
 .DS_Store
 *.log
 npm-debug.log*
